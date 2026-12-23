@@ -70,19 +70,23 @@ h1 { font-size: 21px; font-weight: 800; white-space: nowrap; margin-right: auto;
 #arm { min-width: 128px; border-color: var(--rec); }
 #arm[aria-pressed="true"] { background: var(--rec); border-color: var(--rec); color: #fff; }
 #beat {
-  width: 84px;
+  width: 122px;
   height: 44px;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  line-height: 20px;
+  white-space: nowrap;
   border-radius: 7px;
   background: var(--screen);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
 .tempo { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tempo output { display: inline-block; width: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.tempo input { width: 120px; height: 44px; accent-color: var(--go); }
+.tempo input { width: 90px; height: 44px; accent-color: var(--go); }
+#beat small { font-size: 16px; color: var(--soft); }
+#bars { padding: 0 6px; }
 #listen { margin-left: auto; }
 
 /* ---------- 가운데 작업대 ---------- */
@@ -91,6 +95,7 @@ main {
   overflow: auto;
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-rows: minmax(430px, 1fr);
   gap: 10px;
   padding: 10px 12px;
 }
@@ -141,16 +146,17 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 .slot canvas { width: 100%; height: 30px; display: block; }
 .slot[aria-pressed="true"] { border: 3px solid var(--text); padding: 0 9px; }
 
-.right { min-width: 0; display: grid; grid-template-rows: minmax(246px, 1fr) minmax(150px, .62fr); gap: 10px; }
+.right { min-width: 0; display: grid; grid-template-rows: minmax(260px, 1fr) minmax(150px, .62fr); gap: 10px; }
 
 /* 겹쳐 쌓는 판 */
-.board { position: relative; display: grid; grid-template-rows: 50px 24px repeat(4, minmax(44px, 1fr)); overflow: hidden; }
+.board { position: relative; display: grid; grid-template-rows: 50px 38px repeat(4, minmax(44px, 1fr)); overflow: hidden; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .bar h2 { margin-right: auto; }
 .row { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); }
-.ruler { font-size: 16px; line-height: 23px; color: var(--soft); }
-#beats { display: grid; grid-template-columns: repeat(8, 1fr); }
-#beats span { padding-left: 6px; border-left: 1px solid var(--line); }
+.ruler { color: var(--soft); }
+#beats { display: grid; cursor: pointer; }
+#beats b, #beats small, #times b, #times small { display: block; font-size: 16px; line-height: 18px; white-space: nowrap; }
+#beats span { padding-left: 5px; border-left: 1px solid var(--line); }
 #beats span.on { background: var(--text); color: var(--bg); font-weight: 800; }
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 82px 48px 60px; gap: 4px; padding-right: 6px; align-items: center; border-left: 6px solid var(--c); }
 .head button, .head select { height: 44px; max-height: 100%; border: 0; border-radius: 6px; background: transparent; }
@@ -164,13 +170,53 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 .lane {
   position: relative;
   overflow: hidden;
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 12.5%) var(--screen);
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--cell)) var(--screen);
+  cursor: pointer;
 }
 .lane.full::before { content: ""; position: absolute; inset: 2px 0; border-radius: 6px; background: var(--c); opacity: .2; }
-.lane i { position: absolute; height: 7px; min-width: 7px; border-radius: 3px; background: var(--c); }
+.lane i { position: absolute; height: 12px; min-width: 5px; border-radius: 3px; background: var(--c) 0 0 no-repeat; }
+.lane span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); padding: 0 6px; background: var(--screen); color: var(--soft); }
 .track.muted .lane { opacity: .35; }
-#head { position: absolute; left: 300px; right: 0; top: 50px; bottom: 0; pointer-events: none; overflow: hidden; }
-#head div { position: absolute; inset: 0; border-left: 3px solid #fff; }
+#head { position: absolute; left: 300px; z-index: 1; right: 0; top: 50px; bottom: 0; pointer-events: none; overflow: hidden; }
+.play-line, .start-line { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; z-index: 2; }
+.play-line { border-left: 3px solid #fff; }
+.start-line { border-left: 2px dashed #fff; }
+
+/* 음 편집 */
+main:has(#editor:not([hidden])) { grid-template-rows: minmax(0, 1fr); }
+.right:has(#editor:not([hidden])) { grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.editor { display: grid; grid-template-rows: 50px minmax(0, 1fr); overflow: hidden; }
+.editor .bar { gap: 5px; padding: 0 8px; }
+.editor .btn { padding: 0 10px; }
+#zoomOut, #zoomIn { min-width: 44px; font-size: 20px; }
+#editName { margin: 0 auto 0 4px; color: var(--now); }
+#roll { display: grid; grid-template-columns: 58px max-content; grid-template-rows: 40px max-content; overflow: auto; background: var(--screen); border-top: 1px solid var(--line); overscroll-behavior: contain; }
+#corner { position: sticky; left: 0; top: 0; z-index: 5; background: var(--raised); }
+#times { position: sticky; top: 0; z-index: 4; background: var(--raised); color: var(--soft); cursor: pointer; }
+#times span { position: absolute; top: 0; bottom: 0; padding: 2px 0 0 5px; border-left: 1px solid var(--line); }
+#times span.first { border-left: 2px solid var(--soft); }
+#times .first b { color: var(--text); }
+#names { position: sticky; left: 0; z-index: 3; }
+#names button { display: block; width: 58px; height: 30px; padding: 0; border: 0; border-bottom: 1px solid #aeb8c0; background: #f6f8f9; color: #17202a; font-weight: 800; }
+#names button.dark { background: #1b2229; border-color: #000; }
+#grid {
+  position: relative;
+  height: 750px;
+  cursor: cell;
+  background:
+    linear-gradient(90deg, var(--soft) 0 1px, transparent 1px) 0 0 / calc(var(--ppb) * 4) 100%,
+    linear-gradient(90deg, #4a5a67 0 1px, transparent 1px) 0 0 / var(--ppb) 100%,
+    linear-gradient(90deg, #25303a 0 1px, transparent 1px) 0 0 / calc(var(--ppb) / 2) 100%,
+    linear-gradient(#25303a 0 1px, transparent 1px) 0 0 / 100% 30px;
+}
+#grid.many { touch-action: none; cursor: crosshair; }
+.band { position: absolute; left: 0; right: 0; height: 30px; background: rgb(0 0 0 / .4); pointer-events: none; }
+.note { position: absolute; height: 28px; z-index: 1; border-radius: 5px; background: var(--now) 0 0 no-repeat; cursor: grab; touch-action: none; }
+.note.picked { z-index: 2; box-shadow: 0 0 0 3px #fff; }
+.note .end { position: absolute; display: none; top: -3px; bottom: -3px; right: -18px; width: 28px; cursor: ew-resize; touch-action: none; }
+.note .end::after { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 12px; border-radius: 0 6px 6px 0; background: #fff; }
+.note.picked .end { display: block; }
+#box { position: absolute; z-index: 3; border: 2px dashed #fff; background: rgb(255 255 255 / .12); pointer-events: none; }
 
 .lower { min-width: 0; display: grid; grid-template-columns: minmax(410px, 1fr) minmax(0, 1fr); gap: 10px; }
 .drums { display: grid; grid-template-rows: auto repeat(2, minmax(44px, 1fr)); gap: 5px; padding: 8px 10px; }
@@ -270,11 +316,14 @@ dialog .btn { min-height: 52px; padding: 0 20px; }
   <h1>소리 공방</h1>
   <button type="button" class="btn go" id="play">▶ 재생</button>
   <button type="button" class="btn" id="arm" aria-pressed="false">● 이 줄에 쌓기</button>
-  <div id="beat" aria-label="지금 박">1박</div>
+  <div id="beat" aria-label="지금 자리"><b></b><small></small></div>
   <button type="button" class="btn" id="metro" aria-pressed="true">똑딱 소리</button>
   <label class="tempo">빠르기 <output id="bpmText">90</output>
     <input type="range" id="bpm" min="60" max="140" value="90" aria-label="빠르기">
   </label>
+  <select class="btn" id="bars" aria-label="곡 길이">
+    <option value="2">2마디</option><option value="4">4마디</option><option value="8">8마디</option>
+  </select>
   <button type="button" class="btn" id="listen">감상·저장</button>
 </header>
 
@@ -287,6 +336,27 @@ dialog .btn { min-height: 52px; padding: 0 20px; }
   </section>
 
   <div class="right">
+    <section class="panel editor" id="editor" aria-label="음 편집" hidden>
+      <div class="bar">
+        <button type="button" class="btn" id="editClose">◀ 전체</button>
+        <h2 id="editName"></h2>
+        <button type="button" class="btn" id="many" aria-pressed="false">여러 개</button>
+        <button type="button" class="btn" id="all">모두</button>
+        <button type="button" class="btn" id="copy">복사</button>
+        <button type="button" class="btn" id="paste">붙이기</button>
+        <button type="button" class="btn" id="erase">지우기</button>
+        <button type="button" class="btn" id="editUndo">되돌리기</button>
+        <button type="button" class="btn" id="editSnap" aria-pressed="true">박자 맞춤</button>
+        <button type="button" class="btn" id="zoomOut" aria-label="작게 보기">−</button>
+        <button type="button" class="btn" id="zoomIn" aria-label="크게 보기">+</button>
+      </div>
+      <div id="roll">
+        <div id="corner"></div>
+        <div id="times"></div>
+        <div id="names"></div>
+        <div id="grid"><div id="box" hidden></div><div class="start-line" id="editCursor"></div><div class="play-line" id="editHead" hidden></div></div>
+      </div>
+    </section>
     <section class="panel board" aria-label="겹쳐 쌓기">
       <div class="bar">
         <h2>겹쳐 쌓기</h2>
@@ -294,7 +364,7 @@ dialog .btn { min-height: 52px; padding: 0 20px; }
         <button type="button" class="btn" id="undo" disabled>되돌리기</button>
       </div>
       <div class="row ruler"><span></span><div id="beats"></div></div>
-      <div id="head" hidden><div></div></div>
+      <div id="head"><div class="play-line" hidden></div><div class="start-line"></div></div>
     </section>
 
     <div class="lower">
@@ -366,18 +436,18 @@ const FADE_IN = 0.005;
 const FADE_OUT = 0.03;
 const QUIET_PEAK = 0.02;     // 이보다 작으면 다시 녹음하도록 안내
 const MIN_CUT = 0.05;        // 직접 자를 때 가장 짧은 길이(초)
-const LOOP = 8;              // 2마디 = 8박
 const BAR = 4;
 const LOOK_AHEAD = 0.1;
 const MIN_HOLD = 0.3;        // 살짝 눌러도 이만큼은 소리가 난다
 const RELEASE = 0.15;
-const SAVE_LOOPS = 4;
+const SAVE_BARS = 8;         // 짧은 곡은 이만큼 되풀이해 저장한다
 const LOW = -12;             // 건반 25개: 가운데 '도'가 녹음한 원래 높이
 const HIGH = 12;
 
 // 녹음한 소리는 이 메모리에만 있고 어디로도 보내지 않는다.
 const project = {
   bpm: 90,
+  bars: 2,
   samples: [null, null, null],
   tracks: [
     { name: '리듬', color: '#ff7c8f', sampleId: 0, mute: false, notes: [], fx: { room: 0, echo: 0, rough: 0, muffle: 0 } },
@@ -405,12 +475,14 @@ const EFFECTS = [            // 줄마다 0~100으로 거는 효과
 ];
 let showFx = false;          // 아래 칸에 효과를 보일지, 다듬기를 보일지
 const history = [];
-const transport = { playing: false, armed: false, t0: 0, from: 0, timer: 0, pass: null, voices: new Set() };
+const transport = { cursor: 0, begin: 0, playing: false, armed: false, t0: 0, from: 0, timer: 0, pass: null, voices: new Set() };
 
 const $ = id => document.getElementById(id);
 const say = text => { $('status').textContent = text; };
 const spb = () => 60 / project.bpm;
-const hasNotes = () => project.tracks.some(t => t.notes.length);
+const songBeats = () => project.bars * BAR;
+const visibleNotes = t => t.notes.filter(n => n.beat < songBeats());   // 곡 길이를 줄이면 뒤쪽 음은 숨긴다
+const hasNotes = () => project.tracks.some(t => visibleNotes(t).length);
 const hasDrums = () => Object.values(project.drums).some(row => row.includes(true));
 
 /* ========== 오디오 준비 ========== */
@@ -528,7 +600,7 @@ function playVoice(ac, out, sample, semitone, when, hold) {
   source.connect(gain).connect(out);
   source.start(when);
   const voice = { source, gain, when };
-  if (hold !== undefined) releaseVoice(voice, when + Math.max(hold, MIN_HOLD));
+  if (hold !== undefined) releaseVoice(voice, when + Math.max(hold, 0.05), 0.04);
   return voice;
 }
 
@@ -598,8 +670,8 @@ function eachEvent(from, to, run) {
   for (const [i, t] of project.tracks.entries()) {
     const sample = project.samples[t.sampleId];
     if (t.mute || !sample) continue;
-    for (const note of t.notes) {
-      repeat(note.beat, LOOP, at => {
+    for (const note of visibleNotes(t)) {
+      repeat(note.beat, songBeats(), at => {
         if (note.notBefore !== undefined && at < note.notBefore) return;  // 방금 직접 친 음은 겹쳐 울리지 않게
         run(at, (ac, mix, when) => playVoice(ac, mix.buses[i].input, sample, note.semitone, when, note.length * spb()));
       });
@@ -620,9 +692,9 @@ function schedule() {
     transport.voices.add(voice);
     voice.source.onended = () => transport.voices.delete(voice);
   };
-  eachEvent(transport.from, to, start);
+  eachEvent(Math.max(transport.from, transport.begin), to, start);
   for (let b = Math.ceil(transport.from); b < to; b++) {
-    if (metronome || b < 0) start(b, (ac, mix, when) => playClick(ac, mix.main, when, b % BAR === 0));
+    if (metronome || b < transport.begin) start(b, (ac, mix, when) => playClick(ac, mix.main, when, b % BAR === 0));
   }
   transport.from = to;
 }
@@ -632,15 +704,27 @@ async function startTransport(countIn) {
   await wakeAudio();
   if (transport.playing) return;
   stopPreview();
+  if (transport.cursor >= songBeats()) transport.cursor = 0;
+  if (countIn) transport.cursor = Math.floor(transport.cursor / BAR) * BAR;   // 쌓기는 마디 처음부터
   const lead = countIn ? BAR : 0;
   for (const t of project.tracks) for (const n of t.notes) delete n.notBefore;
   transport.playing = true;
-  transport.t0 = ctx.currentTime + 0.08 + lead * spb();
-  transport.from = -lead;
+  transport.begin = transport.cursor;
+  transport.t0 = ctx.currentTime + 0.08 + (lead - transport.begin) * spb();
+  transport.from = transport.begin - lead;
   transport.timer = setInterval(schedule, 25);
   schedule();
   requestAnimationFrame(drawTransport);
   render();
+}
+
+function hushVoices() {
+  for (const voice of transport.voices) {
+    voice.gain.gain.cancelScheduledValues(ctx.currentTime);
+    voice.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    voice.source.stop(ctx.currentTime + 0.06);
+  }
+  transport.voices.clear();
 }
 
 function stopTransport() {
@@ -649,13 +733,30 @@ function stopTransport() {
   if (transport.armed) say('쌓기를 멈췄어요. ‘재생’을 누르면 들어 볼 수 있어요.');
   transport.playing = false;
   transport.armed = false;
-  for (const voice of transport.voices) {
-    voice.gain.gain.cancelScheduledValues(ctx.currentTime);
-    voice.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
-    voice.source.stop(ctx.currentTime + 0.06);
-  }
-  transport.voices.clear();
+  hushVoices();
   drawTransport();
+  render();
+}
+
+// 시작할 자리(점선)를 옮긴다
+function seek(beat) {
+  transport.cursor = Math.max(0, Math.min(songBeats(), beat));
+  if (transport.playing && transport.cursor < songBeats()) {
+    hushVoices();
+    for (const t of project.tracks) for (const n of t.notes) delete n.notBefore;
+    transport.begin = transport.from = transport.cursor;
+    transport.t0 = ctx.currentTime + 0.05 - transport.cursor * spb();
+    transport.pass = null;
+  }
+  drawTransport();
+}
+
+function setBars(bars) {
+  stopTransport();
+  const hidden = project.tracks.some(t => t.notes.some(n => n.beat >= bars * BAR));
+  project.bars = bars;
+  transport.cursor = Math.min(transport.cursor, songBeats());
+  say(hidden ? `${bars}마디로 줄였어요. 뒤쪽 음은 숨겨 두었고, 다시 늘리면 나와요.` : `곡 길이가 ${bars}마디, ${(songBeats() * spb()).toFixed(1)}초예요.`);
   render();
 }
 
@@ -698,6 +799,8 @@ function setBpm(value) {
   }
   updateFx();                                // 메아리 간격도 빠르기를 따라간다
   $('bpmText').textContent = value;
+  renderNotes();                             // 빠르기가 바뀌면 시간 눈금도 바뀐다
+  if (!transport.playing) drawTransport();
 }
 
 /* ========== 되돌리기 ========== */
@@ -748,16 +851,16 @@ function noteOn(id, semitone) {
 function recordNote(press) {
   const pos = heardBeat();
   const at = snap ? Math.round(pos * 2) / 2 : pos;
-  if (at < 0) return;                       // 시작을 세는 동안 친 음은 쌓지 않는다
+  if (at < transport.begin) return;                       // 시작을 세는 동안 친 음은 쌓지 않는다
   const t = project.tracks[track];
-  const pass = Math.floor(at / LOOP);
+  const pass = Math.floor(at / songBeats());
   if (transport.pass !== pass) {            // 한 바퀴씩 되돌릴 수 있게 저장
     remember();
     transport.pass = pass;
   }
-  const beat = at % LOOP;
+  const beat = at % songBeats();
   t.notes = t.notes.filter(n => !(n.beat === beat && n.semitone === press.semitone));
-  press.note = { beat, semitone: press.semitone, length: 0.5, notBefore: pos + 1 };
+  press.note = { beat, semitone: press.semitone, length: MIN_HOLD / spb(), notBefore: pos + 1 };
   press.from = pos;
   t.notes.push(press.note);
   render();
@@ -769,7 +872,7 @@ function noteOff(id) {
   held.delete(id);
   releaseVoice(press.voice, Math.max(ctx.currentTime, press.voice.when + MIN_HOLD));
   if (press.note && transport.playing) {
-    press.note.length = Math.min(LOOP, Math.max(0.1, heardBeat() - press.from));
+    press.note.length = Math.min(songBeats(), Math.max(MIN_HOLD / spb(), heardBeat() - press.from));
     renderNotes();
   }
   paintKeys();
@@ -849,6 +952,10 @@ function cutSound(sample) {
   for (let i = 0; i < fadeOut; i++) data[data.length - 1 - i] *= i / fadeOut;
   sample.buffer = ctx.createBuffer(1, data.length, rate);
   sample.buffer.getChannelData(0).set(data);
+  // 음 막대에 깔 소리 모양 그림
+  const canvas = Object.assign(document.createElement('canvas'), { width: 360, height: 40 });
+  drawBars(canvas.getContext('2d'), 360, 40, data, () => 'rgba(6, 14, 20, .78)', 3);
+  sample.image = canvas.toDataURL();
 }
 
 // 앞뒤 무음을 자동으로 잘라 보관한다. 너무 작은 소리면 false.
@@ -1095,7 +1202,7 @@ function replay() {
 /* ========== 저장 ========== */
 async function renderSong() {
   const rate = 44100;
-  const total = LOOP * SAVE_LOOPS;
+  const total = songBeats() * Math.max(1, SAVE_BARS / project.bars);
   const ringing = project.tracks.some(t => t.fx.room || t.fx.echo);
   const seconds = total * spb() + (ringing ? 3.5 : 1.5);   // 마지막 소리가 끊기지 않게 조금 더
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -1224,44 +1331,85 @@ function drawLive() {
 
 const stepButtons = { kick: [], snare: [] };
 
+let drawing = 0;
 function drawTransport() {
-  const { playing } = transport;
-  const pos = playing ? heardBeat() : 0;
-  const counting = playing && pos < 0;
-  const beat = counting ? -1 : Math.floor(pos % LOOP);
-  const text = counting ? `준비 ${Math.min(BAR, Math.max(1, Math.floor(pos) + BAR + 1))}` : `${beat + 1}박`;
-  if ($('beat').textContent !== text) $('beat').textContent = text;
-  $('head').hidden = !playing || counting;
-  if (!counting) $('head').firstElementChild.style.transform = `translateX(${pos % LOOP / LOOP * 100}%)`;
-  [...$('beats').children].forEach((el, i) => el.classList.toggle('on', playing && i === beat));
-  const step = playing && !counting ? Math.floor(pos * 2) % 8 : -1;
+  cancelAnimationFrame(drawing);
+  const { playing, cursor } = transport;
+  const beats = songBeats();
+  const pos = playing ? heardBeat() : cursor;
+  const counting = playing && pos < transport.begin;
+  const at = playing ? (counting ? transport.begin : pos % beats) : pos;
+  const beat = Math.floor(at);
+  const shown = Math.min(beat, beats - 1);
+  const text = counting
+    ? `준비 ${Math.min(BAR, Math.max(1, Math.floor(pos - transport.begin) + BAR + 1))}`
+    : `${Math.floor(shown / BAR) + 1}마디 ${shown % BAR + 1}박`;
+  const time = `${(at * spb()).toFixed(1)} / ${(beats * spb()).toFixed(1)}초`;
+  if ($('beat').firstElementChild.textContent !== text) $('beat').firstElementChild.textContent = text;
+  if ($('beat').lastElementChild.textContent !== time) $('beat').lastElementChild.textContent = time;
+
+  const running = playing && !counting;
+  $('head').firstElementChild.hidden = $('editHead').hidden = !running;
+  $('head').firstElementChild.style.left = at / beats * 100 + '%';
+  $('head').lastElementChild.style.left = cursor / beats * 100 + '%';
+  const cells = $('beats').children;
+  const now = running ? Math.floor(at / beats * cells.length) : -1;
+  [...cells].forEach((el, i) => el.classList.toggle('on', i === now));
+  if (editor.open) {
+    const x = at * editor.ppb;
+    $('editHead').style.left = x + 'px';
+    $('editCursor').style.left = cursor * editor.ppb + 'px';
+    const roll = $('roll');
+    const view = roll.clientWidth - 58;
+    if (running && !editor.drag && (x < roll.scrollLeft || x > roll.scrollLeft + view)) roll.scrollLeft = x - 20;
+  }
+  const step = running ? Math.floor(pos * 2) % 8 : -1;
   for (const row of Object.values(stepButtons)) row.forEach((el, i) => el.classList.toggle('on', i === step));
 
   const sounding = new Map();
-  if (playing && !counting) {
+  if (running) {
     for (const t of project.tracks) {
       if (t.mute || !project.samples[t.sampleId]) continue;
-      for (const n of t.notes) {
-        if (((pos - n.beat) % LOOP + LOOP) % LOOP < Math.max(0.25, n.length)) sounding.set(n.semitone, t.color);
+      for (const n of visibleNotes(t)) {
+        if (((at - n.beat) % beats + beats) % beats < Math.max(0.25, n.length)) sounding.set(n.semitone, t.color);
       }
     }
   }
   paintKeys(sounding);
-  if (playing) requestAnimationFrame(drawTransport);
+  if (playing) drawing = requestAnimationFrame(drawTransport);
 }
 
 function renderNotes() {
+  const beats = songBeats();
   project.tracks.forEach((t, i) => {
     const lane = lanes[i];
-    lane.classList.toggle('full', t.notes.length > 0);
-    lane.replaceChildren(...t.notes.map(n => {
+    const sample = project.samples[t.sampleId];
+    const notes = visibleNotes(t);
+    lane.classList.toggle('full', notes.length > 0);
+    lane.replaceChildren(...notes.map(n => {
       const el = document.createElement('i');
-      el.style.left = n.beat / LOOP * 100 + '%';
-      el.style.width = `calc(${Math.min(n.length, LOOP - n.beat) / LOOP * 100}% - 2px)`;
-      el.style.top = `calc(${(HIGH - n.semitone) / (HIGH - LOW)} * (100% - 13px) + 3px)`;
+      el.style.left = n.beat / beats * 100 + '%';
+      el.style.width = `calc(${Math.min(n.length, beats - n.beat) / beats * 100}% - 2px)`;
+      el.style.top = `calc(${(HIGH - n.semitone) / (HIGH - LOW)} * (100% - 18px) + 3px)`;
+      paintWave(el, sample, n, lane.clientWidth / beats);
       return el;
     }));
+    if (!notes.length) lane.append(Object.assign(document.createElement('span'), { textContent: '눌러서 음 놓기' }));
   });
+  renderRuler();
+  renderRoll();
+}
+
+// 2마디는 박마다, 더 긴 곡은 마디마다 눈금을 붙인다
+function renderRuler() {
+  const unit = project.bars > 2 ? BAR : 1;
+  const count = songBeats() / unit;
+  document.querySelector('.board').style.setProperty('--cell', 100 / count + '%');
+  $('beats').style.gridTemplateColumns = `repeat(${count}, 1fr)`;
+  $('beats').innerHTML = Array.from({ length: count }, (_, i) => {
+    const beat = i * unit;
+    return `<span><b>${beat % BAR ? beat % BAR + 1 : `${beat / BAR + 1}마디`}</b><small>${(beat * spb()).toFixed(1)}초</small></span>`;
+  }).join('');
 }
 
 function render() {
@@ -1324,8 +1472,363 @@ function render() {
   for (const [name, row] of Object.entries(stepButtons)) {
     row.forEach((el, i) => el.setAttribute('aria-pressed', project.drums[name][i]));
   }
+  $('bars').value = project.bars;
   renderNotes();
+  if (!transport.playing) drawTransport();
   drawWave();
+}
+
+/* ========== 음 편집: 시간 눈금 위에 음을 끌어 놓는다 ========== */
+const ROW = 30;              // 음 하나의 높이(px)
+const editor = { open: false, ppb: 90, many: false, picked: new Set(), clip: null, length: 1, drag: null, skipClick: false };
+const noteEls = new Map();   // 음 → 화면 막대
+
+const snapBeat = beat => (snap ? Math.round(beat * 2) / 2 : beat);
+// 이 음에서 실제로 소리가 나는 길이(박)
+const soundBeats = (sample, semitone) => sample.buffer.duration / 2 ** ((semitone + sample.rootOffset) / 12) / spb();
+
+function paintWave(el, sample, note, pxPerBeat) {
+  el.style.backgroundImage = sample ? `url(${sample.image})` : 'none';
+  if (sample) el.style.backgroundSize = `${soundBeats(sample, note.semitone) * pxPerBeat}px 100%`;
+}
+
+function openEditor(i) {
+  selectTrack(i);
+  editor.open = true;
+  editor.picked.clear();
+  render();
+  const roll = $('roll');
+  editor.ppb = Math.max(48, Math.min(200, Math.floor((roll.clientWidth - 58) / songBeats())));
+  render();
+  const notes = visibleNotes(project.tracks[i]);
+  const middle = notes.length ? notes.reduce((sum, n) => sum + n.semitone, 0) / notes.length : 0;
+  roll.scrollTop = (HIGH - middle + 0.5) * ROW - (roll.clientHeight - 40) / 2;
+  roll.scrollLeft = 0;
+  say(notes.length ? '막대를 끌어서 옮겨요. 누르면 골라지고, 오른쪽 끝을 끌면 길이가 바뀌어요.' : '빈칸을 누르면 음이 놓여요. 놓은 음은 끌어서 옮길 수 있어요.');
+}
+
+function closeEditor() {
+  editor.open = false;
+  editor.picked.clear();
+  render();
+}
+
+function zoom(times) {
+  const roll = $('roll');
+  const middle = (roll.scrollLeft + roll.clientWidth / 2) / editor.ppb;
+  editor.ppb = Math.max(48, Math.min(260, Math.round(editor.ppb * times)));
+  renderRoll();
+  roll.scrollLeft = middle * editor.ppb - roll.clientWidth / 2;
+}
+
+function renderRoll() {
+  $('editor').hidden = !editor.open;
+  document.querySelector('.board').hidden = document.querySelector('.lower').hidden = editor.open;
+  if (!editor.open) return;
+  const t = project.tracks[track];
+  const sample = project.samples[t.sampleId];
+  const beats = songBeats();
+  const { ppb, picked } = editor;
+  const notes = visibleNotes(t);
+  for (const n of picked) if (!notes.includes(n)) picked.delete(n);
+
+  $('editName').textContent = t.name;
+  $('many').setAttribute('aria-pressed', editor.many);
+  $('editSnap').setAttribute('aria-pressed', snap);
+  $('copy').disabled = $('erase').disabled = !picked.size;
+  $('paste').disabled = !editor.clip;
+  $('all').disabled = !notes.length;
+  $('editUndo').disabled = !history.length;
+
+  const grid = $('grid');
+  grid.style.width = beats * ppb + 'px';
+  grid.style.setProperty('--ppb', ppb + 'px');
+  grid.classList.toggle('many', editor.many);
+  $('times').style.width = beats * ppb + 'px';
+  const stamp = [beats, ppb, project.bpm].join();
+  if ($('times').dataset.stamp !== stamp) {
+    $('times').dataset.stamp = stamp;
+    $('times').replaceChildren(...Array.from({ length: beats }, (_, b) => {
+      const el = document.createElement('span');
+      el.style.left = b * ppb + 'px';
+      el.className = b % BAR ? '' : 'first';
+      el.innerHTML = `<b>${b % BAR ? b % BAR + 1 : `${b / BAR + 1}마디`}</b><small>${(b * spb()).toFixed(1)}초</small>`;
+      return el;
+    }));
+  }
+
+  for (const [n, el] of noteEls) if (!notes.includes(n)) { el.remove(); noteEls.delete(n); }
+  for (const n of notes) {
+    let el = noteEls.get(n);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'note';
+      el.innerHTML = '<i class="end"></i>';
+      el.note = n;
+      noteEls.set(n, el);
+      grid.append(el);
+    }
+    el.style.left = n.beat * ppb + 'px';
+    el.style.top = (HIGH - n.semitone) * ROW + 1 + 'px';
+    el.style.width = Math.max(8, Math.min(n.length, beats - n.beat) * ppb - 2) + 'px';
+    el.classList.toggle('picked', picked.has(n));
+    paintWave(el, sample, n, ppb);
+  }
+  $('editCursor').style.left = transport.cursor * ppb + 'px';
+}
+
+// 놓거나 옮길 때 그 음을 짧게 들려준다
+function hear(semitone) {
+  const sample = project.samples[project.tracks[track].sampleId];
+  if (!sample || micState !== 'idle') return;
+  wakeAudio();
+  playVoice(ctx, mixer.buses[track].input, sample, semitone, ctx.currentTime, 0.5);
+}
+
+function pointIn(event) {
+  const box = $('grid').getBoundingClientRect();
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
+}
+
+function pickOnly(note) {
+  editor.picked.clear();
+  if (note) editor.picked.add(note);
+}
+
+// 같은 자리, 같은 높이에 겹친 음은 하나만 남긴다 (방금 움직인 음이 남는다)
+function dropDoubles(t, moved) {
+  t.notes = t.notes.filter(n => moved.has(n) || ![...moved].some(m => m.beat === n.beat && m.semitone === n.semitone));
+}
+
+function placeNote(event) {
+  if (editor.skipClick || editor.many) return;
+  const { x, y } = pointIn(event);
+  const t = project.tracks[track];
+  const beat = snap ? Math.floor(x / editor.ppb * 2) / 2 : x / editor.ppb;
+  const semitone = Math.max(LOW, Math.min(HIGH, HIGH - Math.floor(y / ROW)));
+  if (beat < 0 || beat >= songBeats()) return;
+  remember();
+  const note = { beat, semitone, length: Math.min(editor.length, songBeats() - beat) };
+  t.notes.push(note);
+  pickOnly(note);
+  dropDoubles(t, editor.picked);
+  if (project.samples[t.sampleId]) say('음을 놓았어요. 끌어서 옮기고, 오른쪽 끝을 끌어 길이를 바꿔요.');
+  else say('음을 놓았어요. 이 줄은 아직 담은 소리가 없어서 소리는 안 나요.');
+  hear(semitone);
+  render();
+}
+
+function startDrag(event) {
+  if (event.button || editor.drag) return;
+  const el = event.target.closest('.note');
+  editor.skipClick = !!el;
+  if (!el && !editor.many) return;                    // 빈칸은 누르기(놓기)와 밀기(화면 넘기기)에 맡긴다
+  event.preventDefault();
+  $('grid').setPointerCapture(event.pointerId);
+  const at = pointIn(event);
+  if (!el) {
+    editor.drag = { id: event.pointerId, kind: 'box', at };
+    return;
+  }
+  const note = el.note;
+  const resize = event.target.classList.contains('end');
+  const wasPicked = editor.picked.has(note);
+  const adding = editor.many || event.shiftKey;
+  if (!wasPicked) {
+    if (!adding) editor.picked.clear();
+    editor.picked.add(note);
+  }
+  editor.drag = {
+    id: event.pointerId, kind: resize ? 'end' : 'move', at, note, moved: false, wasPicked, adding, heard: note.semitone,
+    from: [...editor.picked].map(n => ({ n, beat: n.beat, semitone: n.semitone, length: n.length }))
+  };
+  renderRoll();
+}
+
+function moveDrag(event) {
+  const d = editor.drag;
+  if (!d || event.pointerId !== d.id) return;
+  const roll = $('roll');
+  const view = roll.getBoundingClientRect();
+  if (event.clientX > view.right - 28) roll.scrollLeft += 12;
+  else if (event.clientX < view.left + 86) roll.scrollLeft -= 12;
+  if (event.clientY > view.bottom - 18) roll.scrollTop += 8;
+  else if (event.clientY < view.top + 58) roll.scrollTop -= 8;
+  const { x, y } = pointIn(event);
+
+  if (d.kind === 'box') {
+    const [left, right] = [d.at.x, x].sort((a, b) => a - b);
+    const [top, bottom] = [d.at.y, y].sort((a, b) => a - b);
+    Object.assign($('box').style, { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+    $('box').hidden = false;
+    d.area = { left, right, top, bottom };
+    return;
+  }
+  if (!d.moved) {
+    if (Math.hypot(x - d.at.x, y - d.at.y) < 6) return;
+    d.moved = true;
+    remember();
+  }
+  const beats = songBeats();
+  const main = d.from.find(o => o.n === d.note);
+  const slide = (x - d.at.x) / editor.ppb;
+  if (d.kind === 'end') {
+    const shortest = snap ? 0.5 : 0.1;
+    d.note.length = Math.min(beats - main.beat, Math.max(shortest, snapBeat(main.length + slide)));
+    editor.length = d.note.length;
+  } else {
+    const first = Math.min(...d.from.map(o => o.beat));
+    const last = Math.max(...d.from.map(o => o.beat));
+    const high = Math.max(...d.from.map(o => o.semitone));
+    const low = Math.min(...d.from.map(o => o.semitone));
+    const shift = Math.max(-first, Math.min(beats - (snap ? 0.5 : 0.1) - last, snapBeat(main.beat + slide) - main.beat));
+    const up = Math.max(LOW - low, Math.min(HIGH - high, -Math.round((y - d.at.y) / ROW)));
+    for (const o of d.from) {
+      o.n.beat = o.beat + shift;
+      o.n.semitone = o.semitone + up;
+      delete o.n.notBefore;
+    }
+    if (d.note.semitone !== d.heard) {
+      d.heard = d.note.semitone;
+      hear(d.heard);
+    }
+  }
+  renderRoll();
+}
+
+function endDrag(event) {
+  const d = editor.drag;
+  if (!d || event.pointerId !== d.id) return;
+  editor.drag = null;
+  const t = project.tracks[track];
+  if (d.kind === 'box') {
+    $('box').hidden = true;
+    if (!d.area) editor.picked.clear();
+    else {
+      for (const n of visibleNotes(t)) {
+        const left = n.beat * editor.ppb;
+        const top = (HIGH - n.semitone) * ROW;
+        if (left < d.area.right && left + n.length * editor.ppb > d.area.left && top < d.area.bottom && top + ROW > d.area.top) editor.picked.add(n);
+      }
+      if (editor.picked.size) say(`음 ${editor.picked.size}개를 골랐어요. 함께 옮기거나 복사할 수 있어요.`);
+    }
+  } else if (d.moved) {
+    dropDoubles(t, new Set(d.from.map(o => o.n)));
+  } else {
+    if (d.adding && d.wasPicked) editor.picked.delete(d.note);
+    else if (!d.adding) pickOnly(d.note);
+    hear(d.note.semitone);
+  }
+  render();
+}
+
+function pickAll() {
+  for (const n of visibleNotes(project.tracks[track])) editor.picked.add(n);
+  say(`음 ${editor.picked.size}개를 모두 골랐어요. ‘복사’를 눌러 보세요.`);
+  renderRoll();
+}
+
+// 두 박보다 긴 묶음은 마디째로, 짧은 묶음은 박째로 복사해서 이어 붙여도 박자가 맞는다
+function copyNotes() {
+  if (!editor.picked.size) return;
+  const notes = [...editor.picked];
+  const first = Math.min(...notes.map(n => n.beat));
+  const last = Math.max(...notes.map(n => n.beat + n.length));
+  const unit = last - first > 2 ? BAR : 1;
+  const base = Math.floor(first / unit) * unit;
+  // 끝소리가 다음 칸으로 조금 넘친 것은 길이로 치지 않는다
+  const lastStart = Math.max(...notes.map(n => n.beat));
+  const span = Math.max(unit, Math.ceil(Math.max(lastStart + 0.01, last - 0.25) / unit) * unit - base);
+  editor.clip = { span, notes: notes.map(n => ({ beat: n.beat - base, semitone: n.semitone, length: n.length })) };
+  seek(Math.min(songBeats(), base + span));
+  if (transport.cursor >= songBeats()) say('복사했어요. 뒤에 자리가 없으면 위에서 곡 길이를 늘리거나, 시간 눈금을 눌러 붙일 곳을 골라요.');
+  else say(`음 ${notes.length}개를 복사했어요. ‘붙이기’를 누르면 점선 자리에 붙어요. 시간 눈금을 누르면 자리가 바뀌어요.`);
+  render();
+}
+
+function pasteNotes() {
+  if (!editor.clip) return;
+  const beats = songBeats();
+  const at = transport.cursor;
+  const added = editor.clip.notes.map(n => ({ ...n, beat: n.beat + at })).filter(n => n.beat < beats);
+  if (!added.length) return say('여기는 자리가 없어요. 위에서 곡 길이를 늘리거나, 시간 눈금을 눌러 붙일 곳을 골라요.');
+  remember();
+  const t = project.tracks[track];
+  for (const n of added) n.length = Math.min(n.length, beats - n.beat);
+  t.notes.push(...added);
+  editor.picked = new Set(added);
+  dropDoubles(t, editor.picked);
+  transport.cursor = Math.min(beats, at + editor.clip.span);
+  const lost = editor.clip.notes.length - added.length;
+  say(lost ? `음 ${added.length}개를 붙였어요. ${lost}개는 곡 끝을 넘어서 뺐어요.` : `음 ${added.length}개를 붙였어요. 또 누르면 바로 뒤에 이어져요.`);
+  render();
+  const roll = $('roll');
+  const left = at * editor.ppb;
+  if (left < roll.scrollLeft || left > roll.scrollLeft + roll.clientWidth - 200) roll.scrollLeft = left - 60;
+}
+
+function eraseNotes() {
+  if (!editor.picked.size) return;
+  remember();
+  const t = project.tracks[track];
+  t.notes = t.notes.filter(n => !editor.picked.has(n));
+  say(`음 ${editor.picked.size}개를 지웠어요. ‘되돌리기’로 살릴 수 있어요.`);
+  editor.picked.clear();
+  render();
+}
+
+function buildEditor() {
+  for (let s = HIGH; s >= LOW; s--) {
+    const name = NOTE_NAMES[(s + 12) % 12];
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = name ? '' : 'dark';
+    el.textContent = name;
+    el.setAttribute('aria-label', name || '검은 건반');
+    el.addEventListener('click', () => hear(s));
+    $('names').append(el);
+    if (!name) {
+      const band = document.createElement('div');
+      band.className = 'band';
+      band.style.top = (HIGH - s) * ROW + 'px';
+      $('grid').append(band);
+    }
+  }
+  const grid = $('grid');
+  grid.addEventListener('pointerdown', startDrag);
+  grid.addEventListener('pointermove', moveDrag);
+  grid.addEventListener('pointerup', endDrag);
+  grid.addEventListener('pointercancel', endDrag);
+  grid.addEventListener('click', placeNote);
+  $('times').addEventListener('click', e => {
+    const beat = (e.clientX - $('times').getBoundingClientRect().left) / editor.ppb;
+    seek(snap ? Math.floor(beat * 2) / 2 : beat);
+  });
+  $('editClose').addEventListener('click', closeEditor);
+  $('many').addEventListener('click', () => {
+    editor.many = !editor.many;
+    say(editor.many ? '음을 하나씩 누르거나, 빈칸에서 끌어 네모로 묶어 골라요.' : '빈칸을 누르면 음이 놓여요.');
+    renderRoll();
+  });
+  $('all').addEventListener('click', pickAll);
+  $('copy').addEventListener('click', copyNotes);
+  $('paste').addEventListener('click', pasteNotes);
+  $('erase').addEventListener('click', eraseNotes);
+  $('editUndo').addEventListener('click', undo);
+  $('editSnap').addEventListener('click', () => $('snap').click());
+  $('zoomOut').addEventListener('click', () => zoom(1 / 1.4));
+  $('zoomIn').addEventListener('click', () => zoom(1.4));
+}
+
+function editorKey(e) {
+  if (document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.metaKey) {
+    const run = { KeyZ: undo, ...(editor.open && { KeyC: copyNotes, KeyV: pasteNotes, KeyA: pickAll }) }[e.code];
+    if (run) { e.preventDefault(); run(); }
+  } else if (editor.open && (e.key === 'Delete' || e.key === 'Backspace')) {
+    e.preventDefault();
+    eraseNotes();
+  }
 }
 
 /* ========== 화면 만들기와 연결 ========== */
@@ -1365,7 +1868,6 @@ function buildScreen() {
     button.addEventListener('click', () => selectSound(i));
     $('slots').append(button);
   }
-  for (let b = 1; b <= LOOP; b++) $('beats').append(Object.assign(document.createElement('span'), { textContent: b }));
 
   project.tracks.forEach((t, i) => {
     const row = document.createElement('div');
@@ -1378,7 +1880,7 @@ function buildScreen() {
         <button type="button" class="clear" aria-label="${t.name} 줄 지우기">지우기</button>
       </div><div class="lane"></div>`;
     row.querySelector('.name').addEventListener('click', () => selectTrack(i));
-    row.querySelector('.lane').addEventListener('click', () => selectTrack(i));
+    row.querySelector('.lane').addEventListener('click', () => openEditor(i));
     row.querySelector('select').addEventListener('change', e => {
       if (t.notes.length) remember();
       t.sampleId = Number(e.target.value);
@@ -1437,6 +1939,7 @@ function buildScreen() {
     $('fx').append(box);
   }
   buildKeys();
+  buildEditor();
 }
 
 function bindInput() {
@@ -1461,6 +1964,7 @@ function bindInput() {
   }
   keys.addEventListener('contextmenu', e => e.preventDefault());
 
+  window.addEventListener('keydown', editorKey);
   window.addEventListener('keydown', e => {
     const i = KEY_CODES.indexOf(e.code);
     if (i < 0 || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1504,10 +2008,16 @@ function bindInput() {
     render();
   });
   $('undo').addEventListener('click', undo);
+  $('bars').addEventListener('change', e => { setBars(Number(e.target.value)); e.target.blur(); });
+  $('beats').addEventListener('click', e => {
+    const box = $('beats').getBoundingClientRect();
+    seek(Math.floor((e.clientX - box.left) / box.width * songBeats()));
+  });
   $('bpm').addEventListener('input', e => setBpm(Number(e.target.value)));
 
   $('listen').addEventListener('click', () => {
     transport.armed = false;
+    seek(0);
     const before = metronome;
     metronome = false;                       // 감상할 때만 똑딱 소리를 끈다
     $('show').addEventListener('close', () => { metronome = before; stopTransport(); render(); }, { once: true });
