@@ -147,7 +147,7 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 .board { position: relative; display: grid; grid-template-rows: 50px 24px repeat(4, minmax(44px, 1fr)); overflow: hidden; }
 .bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .bar h2 { margin-right: auto; }
-.row { display: grid; grid-template-columns: 288px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line); }
 .ruler { font-size: 16px; line-height: 23px; color: var(--soft); }
 #beats { display: grid; grid-template-columns: repeat(8, 1fr); }
 #beats span { padding-left: 6px; border-left: 1px solid var(--line); }
@@ -155,7 +155,7 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 82px 48px 60px; gap: 4px; padding-right: 6px; align-items: center; border-left: 6px solid var(--c); }
 .head button, .head select { height: 44px; max-height: 100%; border: 0; border-radius: 6px; background: transparent; }
 .head select { background: var(--raised); padding: 0 4px; font-weight: 600; }
-.head .name { height: 100%; padding-left: 10px; text-align: left; font-size: 17px; font-weight: 800; }
+.head .name { height: 100%; padding: 0 0 0 7px; text-align: left; white-space: nowrap; font-size: 17px; font-weight: 800; }
 .head .mute, .head .clear { font-weight: 600; }
 .head .mute:not([aria-pressed="true"]), .head .clear { background: var(--raised); }
 .head .mute[aria-pressed="true"] { background: var(--text); color: var(--bg); }
@@ -169,7 +169,7 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 .lane.full::before { content: ""; position: absolute; inset: 2px 0; border-radius: 6px; background: var(--c); opacity: .2; }
 .lane i { position: absolute; height: 7px; min-width: 7px; border-radius: 3px; background: var(--c); }
 .track.muted .lane { opacity: .35; }
-#head { position: absolute; left: 288px; right: 0; top: 50px; bottom: 0; pointer-events: none; overflow: hidden; }
+#head { position: absolute; left: 300px; right: 0; top: 50px; bottom: 0; pointer-events: none; overflow: hidden; }
 #head div { position: absolute; inset: 0; border-left: 3px solid #fff; }
 
 .lower { min-width: 0; display: grid; grid-template-columns: minmax(410px, 1fr) minmax(0, 1fr); gap: 10px; }
@@ -186,6 +186,13 @@ h2 { font-size: 17px; font-weight: 800; white-space: nowrap; }
 
 .trim { display: grid; grid-template-rows: 44px minmax(0, 1fr); gap: 6px; padding: 8px 10px; }
 .trim .bar { padding: 0; }
+.tabs { display: flex; margin-right: auto; }
+.tabs button { min-height: 44px; padding: 0 10px; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--soft); font-size: 17px; font-weight: 800; }
+.tabs button[aria-pressed="true"] { border-color: var(--now); color: var(--text); }
+#fx { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0 16px; min-height: 0; }
+#fx label { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; font-weight: 700; }
+#fx label.on { color: var(--now); }
+#fx input { width: 100%; height: 100%; min-height: 40px; margin: 0; accent-color: var(--now); }
 .screen { position: relative; min-height: 0; border-radius: 6px; background: var(--screen); overflow: hidden; }
 #waveBox { position: absolute; inset: 0 44px; }
 #wave { width: 100%; height: 100%; display: block; }
@@ -294,12 +301,17 @@ dialog .btn { min-height: 52px; padding: 0 20px; }
       <section class="panel drums" aria-label="북소리">
         
       </section>
-      <section class="panel trim" aria-label="소리 다듬기">
+      <section class="panel trim" aria-label="소리 다듬기와 효과">
         <div class="bar">
-          <h2>소리 다듬기</h2>
-          <button type="button" class="btn" id="tune" aria-pressed="false">‘도’에 맞추기</button>
+          <div class="tabs">
+            <button type="button" id="tabTrim">다듬기</button>
+            <button type="button" id="tabFx">효과</button>
+          </div>
+          <button type="button" class="btn" id="fxOff">효과 끄기</button>
+          <button type="button" class="btn" id="tune" aria-pressed="false">‘도’ 맞춤</button>
           <button type="button" class="btn" id="replay">다시 듣기</button>
         </div>
+        <div id="fx"></div>
         <div class="screen">
           <div id="waveBox">
             <canvas id="wave" role="img" aria-label="소리 모양"></canvas>
@@ -368,16 +380,16 @@ const project = {
   bpm: 90,
   samples: [null, null, null],
   tracks: [
-    { name: '리듬', color: '#ff7c8f', sampleId: 0, mute: false, notes: [] },
-    { name: '베이스', color: '#f5c842', sampleId: 0, mute: false, notes: [] },
-    { name: '가락', color: '#45c4f0', sampleId: 0, mute: false, notes: [] },
-    { name: '자유', color: '#b79cff', sampleId: 0, mute: false, notes: [] }
+    { name: '리듬', color: '#ff7c8f', sampleId: 0, mute: false, notes: [], fx: { room: 0, echo: 0, rough: 0, muffle: 0 } },
+    { name: '베이스', color: '#f5c842', sampleId: 0, mute: false, notes: [], fx: { room: 0, echo: 0, rough: 0, muffle: 0 } },
+    { name: '가락', color: '#45c4f0', sampleId: 0, mute: false, notes: [], fx: { room: 0, echo: 0, rough: 0, muffle: 0 } },
+    { name: '자유', color: '#b79cff', sampleId: 0, mute: false, notes: [], fx: { room: 0, echo: 0, rough: 0, muffle: 0 } }
   ],
   drums: { kick: Array(8).fill(false), snare: Array(8).fill(false) }
 };
 
 let ctx = null;
-let master = null;
+let mixer = null;            // { main, buses }
 let micState = 'idle';       // idle → asking → recording → working → idle
 let live = null;             // 녹음 중 화면에 그릴 값
 let sound = 0;               // 지금 고른 소리
@@ -385,6 +397,13 @@ let track = 0;               // 지금 고른 줄
 let snap = true;
 let metronome = true;
 let preview = null;          // 다시 듣기 { voice, slot, startedAt }
+const EFFECTS = [            // 줄마다 0~100으로 거는 효과
+  ['room', '울림', '넓은 강당에서 치는 것처럼 울려요.'],
+  ['echo', '메아리', '소리가 박자에 맞춰 여러 번 되돌아와요.'],
+  ['rough', '거칠게', '소리가 지글지글 거칠어져요.'],
+  ['muffle', '먹먹하게', '벽 너머에서 들리는 것처럼 먹먹해져요.']
+];
+let showFx = false;          // 아래 칸에 효과를 보일지, 다듬기를 보일지
 const history = [];
 const transport = { playing: false, armed: false, t0: 0, from: 0, timer: 0, pass: null, voices: new Set() };
 
@@ -416,10 +435,81 @@ function makeMaster(ac) {
   return gain;
 }
 
+// 강당 울림: 점점 작아지는 잡음. 화면 재생과 저장이 같은 울림을 쓴다.
+let roomNoise = null;
+function makeRoom(ac) {
+  const seconds = 1.6;
+  const rate = 48000;
+  const length = rate * seconds;
+  if (!roomNoise) roomNoise = [0, 1].map(() => Float32Array.from({ length }, (_, i) => (Math.random() * 2 - 1) * (1 - i / length) ** 3));
+  const buffer = ac.createBuffer(2, Math.round(ac.sampleRate * seconds), ac.sampleRate);
+  roomNoise.forEach((noise, c) => {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) data[i] = noise[Math.min(length - 1, Math.floor(i * rate / ac.sampleRate))];
+  });
+  return buffer;
+}
+
+function roughCurve(amount) {
+  if (!amount) return null;
+  const push = 1 + amount * 24;
+  const level = 1 - amount * 0.65;           // 거칠수록 커지는 만큼 줄인다
+  return Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * push) / Math.tanh(push) * level);
+}
+
+// 줄 하나의 길: 들어온 소리 → 거칠게 → 먹먹하게 → (그대로 + 메아리 + 울림)
+function makeBus(ac, out, room) {
+  const input = ac.createGain();
+  const rough = ac.createWaveShaper();
+  const muffle = ac.createBiquadFilter();
+  const echoSend = ac.createGain();
+  const delay = ac.createDelay(1);
+  const feedback = ac.createGain();
+  const roomSend = ac.createGain();
+  muffle.type = 'lowpass';
+  feedback.gain.value = 0.45;
+  input.connect(rough).connect(muffle).connect(out);
+  muffle.connect(echoSend).connect(delay).connect(out);
+  delay.connect(feedback).connect(delay);
+  muffle.connect(roomSend).connect(room);
+  delay.connect(roomSend);
+  let lastRough = -1;
+  const set = (fx, smooth) => {
+    const put = (param, value) => {
+      if (smooth) param.setTargetAtTime(value, ac.currentTime, 0.02);
+      else param.value = value;
+    };
+    put(muffle.frequency, 18000 * (350 / 18000) ** (fx.muffle / 100));
+    put(echoSend.gain, fx.echo / 100 * 0.7);
+    put(delay.delayTime, spb() / 2);         // 반 박마다 되돌아온다
+    put(roomSend.gain, fx.room / 100 * 0.9);
+    if (fx.rough !== lastRough) rough.curve = roughCurve(fx.rough / 100);
+    lastRough = fx.rough;
+  };
+  return { input, set };
+}
+
+function makeMixer(ac) {
+  const main = makeMaster(ac);
+  const room = ac.createConvolver();
+  room.buffer = makeRoom(ac);
+  room.connect(main);
+  const buses = project.tracks.map(t => {
+    const bus = makeBus(ac, main, room);
+    bus.set(t.fx, false);
+    return bus;
+  });
+  return { main, buses };
+}
+
+function updateFx() {
+  if (mixer) project.tracks.forEach((t, i) => mixer.buses[i].set(t.fx, true));
+}
+
 function wakeAudio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    master = makeMaster(ctx);
+    mixer = makeMixer(ctx);
   }
   return ctx.state === 'running' ? Promise.resolve() : ctx.resume();
 }
@@ -505,18 +595,18 @@ function eachEvent(from, to, run) {
     while (beat + k * period < from) k++;
     for (; beat + k * period < to; k++) fn(beat + k * period);
   };
-  for (const t of project.tracks) {
+  for (const [i, t] of project.tracks.entries()) {
     const sample = project.samples[t.sampleId];
     if (t.mute || !sample) continue;
     for (const note of t.notes) {
       repeat(note.beat, LOOP, at => {
         if (note.notBefore !== undefined && at < note.notBefore) return;  // 방금 직접 친 음은 겹쳐 울리지 않게
-        run(at, (ac, out, when) => playVoice(ac, out, sample, note.semitone, when, note.length * spb()));
+        run(at, (ac, mix, when) => playVoice(ac, mix.buses[i].input, sample, note.semitone, when, note.length * spb()));
       });
     }
   }
-  project.drums.kick.forEach((on, i) => on && repeat(i / 2, BAR, at => run(at, playKick)));
-  project.drums.snare.forEach((on, i) => on && repeat(i / 2, BAR, at => run(at, playSnare)));
+  project.drums.kick.forEach((on, i) => on && repeat(i / 2, BAR, at => run(at, (ac, mix, when) => playKick(ac, mix.main, when))));
+  project.drums.snare.forEach((on, i) => on && repeat(i / 2, BAR, at => run(at, (ac, mix, when) => playSnare(ac, mix.main, when))));
 }
 
 function schedule() {
@@ -526,13 +616,13 @@ function schedule() {
   const start = (beat, play) => {
     const when = timeOf(beat);
     if (when < now - 0.05) return;
-    const voice = play(ctx, master, Math.max(when, now));
+    const voice = play(ctx, mixer, Math.max(when, now));
     transport.voices.add(voice);
     voice.source.onended = () => transport.voices.delete(voice);
   };
   eachEvent(transport.from, to, start);
   for (let b = Math.ceil(transport.from); b < to; b++) {
-    if (metronome || b < 0) start(b, (ac, out, when) => playClick(ac, out, when, b % BAR === 0));
+    if (metronome || b < 0) start(b, (ac, mix, when) => playClick(ac, mix.main, when, b % BAR === 0));
   }
   transport.from = to;
 }
@@ -606,6 +696,7 @@ function setBpm(value) {
   } else {
     project.bpm = value;
   }
+  updateFx();                                // 메아리 간격도 빠르기를 따라간다
   $('bpmText').textContent = value;
 }
 
@@ -646,7 +737,7 @@ function noteOn(id, semitone) {
   const sample = project.samples[sound];
   if (!sample) return askForSound();
   wakeAudio();
-  const voice = playVoice(ctx, master, sample, semitone, ctx.currentTime);
+  const voice = playVoice(ctx, mixer.buses[track].input, sample, semitone, ctx.currentTime);
   const press = { semitone, voice, note: null, from: 0 };
   held.set(id, press);
   if (transport.playing && transport.armed) recordNote(press);
@@ -995,7 +1086,7 @@ function replay() {
   if (!sample || micState !== 'idle') return;
   wakeAudio();
   stopPreview();
-  const voice = playVoice(ctx, master, sample, 0, ctx.currentTime);
+  const voice = playVoice(ctx, mixer.main, sample, 0, ctx.currentTime);
   preview = { voice, slot: sound, startedAt: ctx.currentTime };
   voice.source.onended = () => { preview = null; drawWave(); };
   requestAnimationFrame(drawPreview);
@@ -1005,13 +1096,14 @@ function replay() {
 async function renderSong() {
   const rate = 44100;
   const total = LOOP * SAVE_LOOPS;
-  const seconds = total * spb() + 1.5;      // 마지막 소리가 끊기지 않게 조금 더
+  const ringing = project.tracks.some(t => t.fx.room || t.fx.echo);
+  const seconds = total * spb() + (ringing ? 3.5 : 1.5);   // 마지막 소리가 끊기지 않게 조금 더
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const ac = new Offline(2, Math.ceil(seconds * rate), rate);
-  const out = makeMaster(ac);
+  const mix = makeMixer(ac);
   const saved = project.tracks.flatMap(t => t.notes.map(n => [n, n.notBefore]));
   for (const [n] of saved) delete n.notBefore;
-  eachEvent(0, total, (beat, play) => play(ac, out, beat * spb()));
+  eachEvent(0, total, (beat, play) => play(ac, mix, beat * spb()));
   for (const [n, value] of saved) if (value !== undefined) n.notBefore = value;
   return ac.startRendering();
 }
@@ -1192,6 +1284,17 @@ function render() {
   $('undo').disabled = !history.length;
   $('replay').disabled = $('tune').disabled = busy || !sample;
   $('tune').setAttribute('aria-pressed', !!(sample && sample.tuned));
+  $('tabTrim').setAttribute('aria-pressed', !showFx);
+  $('tabFx').setAttribute('aria-pressed', showFx);
+  $('fx').hidden = $('fxOff').hidden = !showFx;
+  document.querySelector('.screen').hidden = $('tune').hidden = $('replay').hidden = showFx && !busy;
+  if (busy) $('fx').hidden = $('fxOff').hidden = true;    // 녹음 중에는 파형을 보여 준다
+  $('fxOff').disabled = !Object.values(now.fx).some(Boolean);
+  for (const [name] of EFFECTS) {
+    const input = $('fx-' + name);
+    input.value = now.fx[name];
+    input.parentElement.classList.toggle('on', now.fx[name] > 0);
+  }
   $('nowPlaying').innerHTML = `<b>${now.name}</b> 줄 · 소리 ${sound + 1}`;
 
   [...$('slots').children].forEach((button, i) => {
@@ -1312,7 +1415,7 @@ function buildScreen() {
         project.drums[name][i] = !project.drums[name][i];
         if (project.drums[name][i] && !transport.playing && micState === 'idle') {
           wakeAudio();
-          play(ctx, master, ctx.currentTime);
+          play(ctx, mixer.main, ctx.currentTime);
         }
         render();
       });
@@ -1320,6 +1423,18 @@ function buildScreen() {
       row.append(cell);
     }
     drums.append(row);
+  }
+  for (const [name, label, hint] of EFFECTS) {
+    const box = document.createElement('label');
+    box.innerHTML = `${label}<input type="range" id="fx-${name}" min="0" max="100" step="5" value="0">`;
+    box.lastElementChild.addEventListener('input', e => {
+      const t = project.tracks[track];
+      t.fx[name] = Number(e.target.value);
+      say(`${t.name} 줄 ${label} ${t.fx[name]}. ${hint}`);
+      updateFx();
+      render();
+    });
+    $('fx').append(box);
   }
   buildKeys();
 }
@@ -1360,6 +1475,19 @@ function bindInput() {
 
   $('rec').addEventListener('click', startRecording);
   $('replay').addEventListener('click', replay);
+  $('tabTrim').addEventListener('click', () => { showFx = false; render(); });
+  $('tabFx').addEventListener('click', () => {
+    showFx = true;
+    say(`${project.tracks[track].name} 줄에 효과를 걸어요. 막대를 밀고 건반을 눌러 보세요.`);
+    render();
+  });
+  $('fxOff').addEventListener('click', () => {
+    const t = project.tracks[track];
+    for (const [name] of EFFECTS) t.fx[name] = 0;
+    updateFx();
+    say(`${t.name} 줄의 효과를 모두 껐어요.`);
+    render();
+  });
   $('tune').addEventListener('click', toggleTune);
   $('practice').addEventListener('click', usePractice);
   $('helpPractice').addEventListener('click', usePractice);
